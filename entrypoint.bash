@@ -99,14 +99,12 @@ chmod 0550 /opt/xray
 chmod 0550 /opt/xray/xray
 
 # Setup ovis
-pushd /home/user
 runuser -u user -- mkdir -p /home/user/.config/herdr/plugins/config/devswha.ovis
 OVIS_TOKEN=$(openssl rand -hex 32)
 echo "OVIS_TOKEN=${OVIS_TOKEN}" > /home/user/.config/herdr/plugins/config/devswha.ovis/.env
 chown root:user /home/user/.config/herdr/plugins/config/devswha.ovis/.env
 chmod 0440 /home/user/.config/herdr/plugins/config/devswha.ovis/.env
-curl -fsSL https://ovis.sh/install.sh | runuser -u user -- env OVIS_RUNTIME=herdr sh
-popd
+curl -fsSL https://ovis.sh/install.sh | runuser --login --whitelist-environment=LANG,LC_ALL --command "env OVIS_RUNTIME=herdr sh" user
 
 # Hint
 cat << __EOF__
@@ -139,4 +137,4 @@ apt autoremove -y
 rm -rf /root/*
 rm -rf /root/.*
 cd /opt/xray
-exec runuser -u xray -- /opt/xray/xray run -c /opt/xray/config.json
+exec setpriv --reuid=xray --regid=xray --init-groups --reset-env -- /opt/xray/xray run -c /opt/xray/config.json
