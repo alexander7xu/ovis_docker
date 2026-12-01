@@ -154,10 +154,10 @@ while [[ \$# -gt 0 ]]; do
       ;;
   esac
 done
-exec "${CORE_PATH}.real" "\${NEW_ARGS[@]}" --identity-mode webui
+exec "${CORE_PATH}.real" "\${NEW_ARGS[@]}" --local --identity-mode webui
 __EOF__
 chmod 0755 "$CORE_PATH"
-runuser -l user -c 'setsid xvfb-run -a --server-args="-screen 0 1280x800x24" AionUi --webui --remote \
+runuser -l user -c 'setsid xvfb-run -a --server-args="-screen 0 1280x800x24" AionUi --webui \
    --port 8080 --no-sandbox --disable-gpu --disable-dev-shm-usage < /dev/null > /dev/null 2>&1 &'
 sleep 6
 curl -s http://127.0.0.1:8080/api/auth/status && echo ""
@@ -212,7 +212,7 @@ rm -rf /root/*
 rm -rf /root/.*
 /sbin/sshd -f /etc/ssh/sshd_config
 cd /home/user
-runuser -l user -c 'setsid xvfb-run -a --server-args="-screen 0 1280x800x24" AionUi --webui --remote \
+runuser -l user -c 'setsid xvfb-run -a --server-args="-screen 0 1280x800x24" AionUi --webui \
     --port 8080 --no-sandbox --disable-gpu --disable-dev-shm-usage < /dev/null > /tmp/aionui.log 2>&1 &'
 cd /opt/xray
 exec setpriv --reuid=xray --regid=xray --init-groups --reset-env -- /opt/xray/xray run -c /opt/xray/config.json
