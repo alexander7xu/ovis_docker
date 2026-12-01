@@ -30,7 +30,7 @@ cat << __EOF__ > /opt/xray/config.json
     "inbounds": [
         {
             "listen": "0.0.0.0",
-            "port": 443,
+            "port": 8443,
             "protocol": "vless",
             "settings": {
                 "clients": [{"id": "${WEB_UUID}", "email": "web"}],
@@ -64,7 +64,7 @@ cat << __EOF__ > /opt/xray/config.json
                     "action": "allow",
                     "network": "tcp",
                     "ip": ["127.0.0.1/32"],
-                    "port": "80"
+                    "port": "8080"
                 }]
             }
         }
@@ -76,7 +76,7 @@ cat << __EOF__ > /opt/xray/config.json
                 "type": "field",
                 "user": ["web"],
                 "domain": ["full:web.invalid"],
-                "port": "80",
+                "port": "8080",
                 "network": "tcp",
                 "outboundTag": "web"
             },
@@ -126,7 +126,7 @@ cat << __EOF__
       short-id: 0d000721
       support-x25519mlkem768: true
 [INFO] End Clash Config
-Visit: http://web.invalid
+Visit: http://web.invalid:8080
 __EOF__
 
 # Finalize
@@ -138,4 +138,4 @@ cd /opt/xray
 setpriv --reuid=xray --regid=xray --init-groups --reset-env -- /opt/xray/xray run -c /opt/xray/config.json &
 cd /home/user
 exec setpriv --reuid=user --regid=user --init-groups --reset-env -- /bin/bash -lc \
-    'exec aionui-web start --remote --port 80'
+    'exec aionui-web start --remote --port 8080'
