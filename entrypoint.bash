@@ -12,6 +12,7 @@ apt install -y xvfb python3-venv libasound2t64 openssh-server \
 
 # create users
 useradd -m -s /bin/bash user
+runuser -l user -c 'mkdir -p /home/user/.local/bin'
 passwd -l root
 echo "user:$(openssl rand -base64 48)" | chpasswd
 
