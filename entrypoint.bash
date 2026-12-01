@@ -120,6 +120,8 @@ chmod 0550 /opt/xray
 chmod 0550 /opt/xray/xray
 
 # Setup SSH
+mkdir /run/sshd
+chmod 0755 /run/sshd
 cat << __EOF__ > /etc/ssh/sshd_config
 ListenAddress 127.0.0.1:8022
 PermitRootLogin no
@@ -164,8 +166,7 @@ apt autoclean -y
 apt autoremove -y
 rm -rf /root/*
 rm -rf /root/.*
-cd /tmp
-setpriv --reuid=sshd --regid=sshd --init-groups --reset-env -- sshd -f /etc/ssh/sshd_config
+/sbin/sshd -f /etc/ssh/sshd_config
 cd /opt/xray
 setpriv --reuid=xray --regid=xray --init-groups --reset-env -- /opt/xray/xray run -c /opt/xray/config.json &
 cd /home/user
