@@ -7,7 +7,8 @@ cd /root
 # update system
 apt update
 apt upgrade -y
-apt install p7zip-full rsync ripgrep git curl tmux vim less procps openssh-server rclone -y
+apt install -y xvfb python3-venv libasound2t64 openssh-server \
+    p7zip-full rsync ripgrep git curl tmux vim less procps rclone
 
 # create users
 useradd -m -s /bin/bash user
@@ -120,7 +121,7 @@ chmod 0550 /opt/xray
 chmod 0550 /opt/xray/xray
 
 # Setup SSH
-mkdir /run/sshd
+mkdir -p /run/sshd
 chmod 0755 /run/sshd
 cat << __EOF__ > /etc/ssh/sshd_config
 ListenAddress 127.0.0.1:8022
@@ -131,10 +132,52 @@ Subsystem sftp /usr/lib/openssh/sftp-server
 __EOF__
 
 # Setup Aionui-web
-runuser -u user -- mkdir -p /home/user/.local/share /home/user/.local/bin
-curl -fL 'https://github.com/iOfficeAI/AionUi/releases/download/v2.1.47-final/aionui-web-2.1.47-linux-x86_64.tar.gz' |
-    runuser -u user -- tar -xzf - -C /home/user/.local/share/
-runuser -u user -- ln -s /home/user/.local/share/aionui-web/aionui-web /home/user/.local/bin/aionui-web
+curl -OL 'https://static.aionui.com/releases/2.2.2/AionUi-2.2.2-linux-amd64.deb'
+apt install -y ./AionUi-2.2.2-linux-amd64.deb
+CORE_PATH='/opt/AionUi/resources/bundled-aioncore/linux-x64/aioncore'
+mv "$CORE_PATH" "${CORE_PATH}.real"
+cat << __EOF__ > "$CORE_PATH"
+#!/usr/bin/env bash
+NEW_ARGS=()
+while [[ \$# -gt 0 ]]; do
+  case "\$1" in
+    --identity-mode)
+      shift
+      [[ \$# -gt 0 ]] && shift
+      ;;
+    --identity-mode=*)
+      shift
+      ;;
+    *)
+      NEW_ARGS+=("\$1")
+      shift
+      ;;
+  esac
+done
+exec "${CORE_PATH}.real" "\${NEW_ARGS[@]}" --identity-mode webui
+__EOF__
+chmod 0755 "$CORE_PATH"
+runuser -l user -c 'setsid xvfb-run -a --server-args="-screen 0 1280x800x24" AionUi --webui --remote \
+   --port 8080 --no-sandbox --disable-gpu --disable-dev-shm-usage < /dev/null > /dev/null 2>&1 &'
+sleep 6
+curl -s http://127.0.0.1:8080/api/auth/status && echo ""
+pkill -9 -f "/opt/AionUi|aioncore" 2>/dev/null || true
+cd /tmp
+runuser -l user -c 'python3 -m venv /tmp/venv'
+runuser -l user -c '/tmp/venv/bin/python -m pip install bcrypt'
+runuser -l user -c '/tmp/venv/bin/python -' << '__EOF__'
+import os, time, sqlite3, bcrypt
+pw_hash = bcrypt.hashpw(b"123456", bcrypt.gensalt(rounds=12)).decode("utf-8")
+db_path = os.path.expanduser("~/.config/AionUi/aionui/aionui-backend.db")
+con = sqlite3.connect(db_path)
+con.execute(
+    "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = 'system_default_user'",
+    (pw_hash, int(time.time() * 1000))
+)
+con.commit()
+con.close()
+__EOF__
+rm -rf /tmp/venv
 
 # Hint
 cat << __EOF__
@@ -159,6 +202,7 @@ cat << __EOF__
       support-x25519mlkem768: true
 [INFO] End Clash Config
 Visit: http://web.invalid:8080
+Account: admin 123456
 __EOF__
 
 # Finalize
@@ -167,8 +211,8 @@ apt autoremove -y
 rm -rf /root/*
 rm -rf /root/.*
 /sbin/sshd -f /etc/ssh/sshd_config
-cd /opt/xray
-setpriv --reuid=xray --regid=xray --init-groups --reset-env -- /opt/xray/xray run -c /opt/xray/config.json &
 cd /home/user
-exec setpriv --reuid=user --regid=user --init-groups --reset-env -- /bin/bash -lc \
-    'exec aionui-web start --remote --port 8080'
+runuser -l user -c 'setsid xvfb-run -a --server-args="-screen 0 1280x800x24" AionUi --webui --remote \
+    --port 8080 --no-sandbox --disable-gpu --disable-dev-shm-usage < /dev/null > /tmp/aionui.log 2>&1 &'
+cd /opt/xray
+exec setpriv --reuid=xray --regid=xray --init-groups --reset-env -- /opt/xray/xray run -c /opt/xray/config.json
