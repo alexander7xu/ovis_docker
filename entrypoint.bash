@@ -120,7 +120,6 @@ chmod 0550 /opt/xray
 chmod 0550 /opt/xray/xray
 
 # Setup SSH
-useradd --system --no-create-home --shell /usr/sbin/nologin sshd
 cat << __EOF__ > /etc/ssh/sshd_config
 ListenAddress 127.0.0.1:8022
 PermitRootLogin no
