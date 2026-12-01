@@ -99,11 +99,10 @@ chmod 0550 /opt/xray
 chmod 0550 /opt/xray/xray
 
 # Setup Aionui-web
-curl -fL 'https://github.com/iOfficeAI/AionUi/releases/download/v2.1.47-final/aionui-web-2.1.47-linux-x86_64.tar.gz' -o /tmp/aionui-web.tar.gz
 runuser -u user -- mkdir -p /home/user/.local/share /home/user/.local/bin
-runuser -u user -- tar -xzf /tmp/aionui-web.tar.gz -C /home/user/.local/share/
+curl -fL 'https://github.com/iOfficeAI/AionUi/releases/download/v2.1.47-final/aionui-web-2.1.47-linux-x86_64.tar.gz' |
+    runuser -u user -- tar -xzf - -C /home/user/.local/share/
 runuser -u user -- ln -s /home/user/.local/share/aionui-web/aionui-web /home/user/.local/bin/aionui-web
-rm -f /tmp/aionui-web.tar.gz
 
 # Hint
 cat << __EOF__
