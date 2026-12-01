@@ -7,7 +7,7 @@ cd /root
 # update system
 apt update
 apt upgrade -y
-apt install p7zip-full rsync ripgrep git curl tmux vim less procps rclone -y
+apt install p7zip-full rsync ripgrep git curl tmux vim less procps openssh-server rclone -y
 
 # create users
 useradd -m -s /bin/bash user
@@ -56,6 +56,19 @@ cat << __EOF__ > /opt/xray/config.json
             "settings": {}
         },
         {
+            "tag": "ssh",
+            "protocol": "freedom",
+            "settings": {
+                "redirect": "127.0.0.1:0",
+                "finalRules": [{
+                    "action": "allow",
+                    "network": "tcp",
+                    "ip": ["127.0.0.1/32"],
+                    "port": "8022"
+                }]
+            }
+        },
+        {
             "tag": "web",
             "protocol": "freedom",
             "settings": {
@@ -81,6 +94,14 @@ cat << __EOF__ > /opt/xray/config.json
                 "outboundTag": "web"
             },
             {
+                "type": "field",
+                "user": ["web"],
+                "domain": ["full:ssh.invalid"],
+                "port": "8022",
+                "network": "tcp",
+                "outboundTag": "ssh"
+            },
+            {
                 "ip": [
                     "geoip:private",
                     "169.254.0.0/16",
@@ -97,6 +118,16 @@ chown -R root:xray /opt/xray
 chmod -R 0440 /opt/xray
 chmod 0550 /opt/xray
 chmod 0550 /opt/xray/xray
+
+# Setup SSH
+useradd --system --no-create-home --shell /usr/sbin/nologin sshd
+cat << __EOF__ > /etc/ssh/sshd_config
+ListenAddress 127.0.0.1:8022
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+Subsystem sftp /usr/lib/openssh/sftp-server
+__EOF__
 
 # Setup Aionui-web
 runuser -u user -- mkdir -p /home/user/.local/share /home/user/.local/bin
@@ -134,6 +165,8 @@ apt autoclean -y
 apt autoremove -y
 rm -rf /root/*
 rm -rf /root/.*
+cd /tmp
+setpriv --reuid=sshd --regid=sshd --init-groups --reset-env -- sshd -f /etc/ssh/sshd_config
 cd /opt/xray
 setpriv --reuid=xray --regid=xray --init-groups --reset-env -- /opt/xray/xray run -c /opt/xray/config.json &
 cd /home/user
